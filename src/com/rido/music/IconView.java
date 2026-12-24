@@ -51,6 +51,10 @@ public class IconView extends View {
     public static final int CHEVRON_LEFT = 35;
     public static final int BOOKMARK = 36;
     public static final int SORT = 37;
+    public static final int MIC = 38;
+    public static final int SAMPLE = 39;
+    public static final int ARROW_UP = 40;
+    public static final int ARROW_DOWN = 41;
 
     private static final float STROKE_DP = 1.9f;
 
@@ -520,6 +524,48 @@ public class IconView extends View {
                 canvas.drawLine(X.apply(-8f), Y.apply(-6f), X.apply(8f), Y.apply(-6f), paint);
                 canvas.drawLine(X.apply(-5.5f), cy, X.apply(5.5f), cy, paint);
                 canvas.drawLine(X.apply(-3f), Y.apply(6f), X.apply(3f), Y.apply(6f), paint);
+                break;
+            }
+            case MIC: {
+                canvas.drawRoundRect(X.apply(-3.4f), Y.apply(-8.5f),
+                        X.apply(3.4f), Y.apply(1.5f), 3.4f * u, 3.4f * u, paint);
+                Path arc = new Path();
+                arc.moveTo(X.apply(-6.5f), Y.apply(-1f));
+                arc.cubicTo(X.apply(-6.5f), Y.apply(4.5f), X.apply(-3f), Y.apply(6.5f),
+                        cx, Y.apply(6.5f));
+                arc.cubicTo(X.apply(3f), Y.apply(6.5f), X.apply(6.5f), Y.apply(4.5f),
+                        X.apply(6.5f), Y.apply(-1f));
+                canvas.drawPath(arc, paint);
+                canvas.drawLine(cx, Y.apply(6.5f), cx, Y.apply(8.8f), paint);
+                break;
+            }
+            case SAMPLE: {
+                canvas.drawRoundRect(X.apply(-6f), Y.apply(-8.5f),
+                        X.apply(8.5f), Y.apply(6f), 2.4f * u, 2.4f * u, paint);
+                Path back = new Path();
+                back.moveTo(X.apply(-8.5f), Y.apply(-4f));
+                back.lineTo(X.apply(-8.5f), Y.apply(6f));
+                back.quadTo(X.apply(-8.5f), Y.apply(8.5f), X.apply(-6f), Y.apply(8.5f));
+                back.lineTo(X.apply(4f), Y.apply(8.5f));
+                canvas.drawPath(back, paint);
+                paint.setStyle(Paint.Style.FILL);
+                Path play = new Path();
+                play.moveTo(X.apply(-1f), Y.apply(-5.2f));
+                play.lineTo(X.apply(4.6f), Y.apply(-1.2f));
+                play.lineTo(X.apply(-1f), Y.apply(2.8f));
+                play.close();
+                canvas.drawPath(play, paint);
+                break;
+            }
+            case ARROW_UP:
+            case ARROW_DOWN: {
+                float dir = type == ARROW_UP ? -1f : 1f;
+                canvas.drawLine(cx, Y.apply(dir * 8f), cx, Y.apply(dir * -3f), paint);
+                Path head = new Path();
+                head.moveTo(X.apply(-5f), Y.apply(dir * 2.5f));
+                head.lineTo(cx, Y.apply(dir * -3.5f));
+                head.lineTo(X.apply(5f), Y.apply(dir * 2.5f));
+                canvas.drawPath(head, paint);
                 break;
             }
             default:

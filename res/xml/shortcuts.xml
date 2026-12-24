@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="cari"
+        android:shortcutShortLabel="@string/shortcut_cari"
+        android:shortcutLongLabel="@string/shortcut_cari_panjang">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.rido.music.MainActivity"
+            android:targetPackage="com.rido.music">
+            <extra android:name="buka" android:value="cari" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="trend"
+        android:shortcutShortLabel="@string/shortcut_trend"
+        android:shortcutLongLabel="@string/shortcut_trend_panjang">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.rido.music.MainActivity"
+            android:targetPackage="com.rido.music">
+            <extra android:name="buka" android:value="trend" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="radio"
+        android:shortcutShortLabel="@string/shortcut_radio"
+        android:shortcutLongLabel="@string/shortcut_radio_panjang">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.rido.music.MainActivity"
+            android:targetPackage="com.rido.music">
+            <extra android:name="buka" android:value="radio" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

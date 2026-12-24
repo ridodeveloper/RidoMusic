@@ -16,17 +16,21 @@ Rido Music adalah aplikasi musik Android yang ditulis native dengan Java, tanpa 
 ## Fitur
 
 - **Streaming HLS instan** — lagu segar bunyi dalam hitungan detik, tidak menunggu file utuh disusun di server. Mesin putar ExoPlayer (AndroidX Media3) dengan retry otomatis.
-- **4 tab lengkap** — Beranda, Jelajahi, Cari, Pustaka. Jelajahi berisi Tangga lagu Indonesia, Rilis baru, Suasana & genre, Artis populer, dan Album populer.
-- **Halaman Artis dan Album** — ikuti artis, radio artis, lagu teratas, album artis, putar semua, acak, simpan album. Isi album berasal dari hasil pencarian API, bukan katalog resmi label.
+- **Lagi trend paling depan** — tangga lagu bernomor 1-10 nempel di Beranda plus halaman Charts penuh (Top lagu Indonesia, Lagi trend, Top artis, Rilis baru). Peringkat dari urutan hasil API, bukan chart resmi label.
+- **Navigasi ala YouTube Music** — Beranda, Sampel, Jelajahi, Pustaka. Cari layar penuh dari ikon kaca pembesar, saran saat mengetik, pencarian suara, dan keyboard tidak lagi menimpa navigasi bawah.
+- **Sampel** — cover besar, geser atas/bawah ganti lagu, ketuk cover putar/jeda, lagu diputar streaming beneran.
+- **Halaman Artis dan Album** — ikuti artis, radio artis, lagu teratas, album, Single & EP, artis mirip, tentang artis, putar semua, acak, simpan album. Isi album berasal dari hasil pencarian API, bukan katalog resmi label.
 - **Playlist buatan sendiri** — buat, ganti nama, hapus, tambah dan hapus lagu, putar semua atau acak.
 - **Radio dan autoplay** — lagu mirip otomatis meneruskan antrean, bisa dimatikan di Pengaturan.
-- **Beranda personal** — 12 rak kategori plus Campuran buat lu, Sering diputar, dan Favorit terlupakan. Chip suasana benar-benar mengganti isi.
+- **Beranda personal** — Pilihan cepat, Lagi trend, Dengarkan lagi, Campuran buat lu, Mix buat lu, Favorit terlupakan, rilisan artis diikuti, Rilis baru, Album rekomendasi, Artis buat lu, Podcast, dan rak suasana.
 - **Suasana keacak tiap refresh** — Galau, Semangat, Santai, dan suasana lain isinya ganti-ganti tiap di-refresh, tetap sesuai suasananya, ada tombol Acak ulang di halaman suasana.
 - **Statistik dan Pengaturan** — total putaran, perkiraan menit dengar, artis dan lagu teratas, equalizer sistem, jeda riwayat.
-- **Lirik sinkron** — baris aktif besar di tengah, auto-scroll mengikuti lagu, ketuk baris untuk lompat ke detik itu. Lirik dari LRCLib; lagu yang memang tidak punya lirik ditampilkan apa adanya.
+- **Lirik karaoke layar penuh** — tipografi besar, baris aktif putih tebal, baris lain redup bergradasi, kata-per-kata terang berjalan mengikuti lagu, latar warna cover digelapkan, kartu kontrol bawah. Baris lirik aktif juga tampil di notifikasi media. Lirik dari LRCLib; Android tidak mengizinkan lockscreen penuh seperti iOS, jadi lockscreen mengikuti sistem.
 - **Player lengkap** — cover besar, geser cover untuk ganti lagu, antrean Berikutnya yang bisa ditambah, dihapus, dibersihkan, dan disimpan jadi playlist, acak, ulang semua/satu, seek dengan garis buffering, mini player yang bisa digeser.
 - **Putar di latar** — notifikasi, kontrol lockscreen, dan MediaSession.
-- **Pustaka lengkap** — Playlist, Artis diikuti, Album tersimpan, Favorit, Riwayat, urut Terbaru atau A-Z. Favorit dan riwayat tersinkron ke akun bila login.
+- **Unduh offline opsional** — unduh lagu buat dengar tanpa jaringan, filter Terunduh di Pustaka. Putar biasa tetap streaming langsung.
+- **Pustaka lengkap** — Playlist, Artis, Album, Terunduh, Favorit, Riwayat, kartu Lagu yang disukai dan Terunduh, urut Terbaru atau A-Z.
+- **Widget dan shortcut** — widget layar utama play/pause/next, shortcut tekan lama ikon buat Cari, Lagi trend, dan Radio.
 - **Login email** — daftar dan masuk dengan email, tamu tetap bisa mendengarkan tanpa login.
 - **Timer tidur dan kecepatan putar** — 5 sampai 60 menit, kecepatan 0,5x sampai 2x.
 - **UI hitam anti-slop** — satu ramp netral, satu aksen amber, ikon satu gaya, animasi halus yang bertujuan, tanpa background ramai.

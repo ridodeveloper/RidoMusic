@@ -22,6 +22,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -125,6 +126,23 @@ public class PlayerService extends Service {
     private int attempt = 0;
     /** true = jalur HLS (utama), false = file utuh (cadangan). */
     private boolean hlsMode = true;
+    // v13: lagu terunduh diputar dari file lokal, dikenali dari
+    // penanda localPath eksplisit di Track. Lagu biasa tetap HLS.
+    private boolean localMode = false;
+    private String lastWidgetKey = "";
+    // Baris lirik aktif buat notifikasi/lockscreen. Android tidak
+    // mengizinkan aplikasi mengganti lockscreen penuh seperti iOS,
+    // jadi lirik tampil di teks notifikasi media.
+    private java.util.List<Lyrics.Line> lyricLines = new ArrayList<>();
+    private String lyricTrackId = "";
+    private String lyricLine = "";
+    private final Runnable lyricTick = new Runnable() {
+        @Override
+        public void run() {
+            updateLyricLine();
+            main.postDelayed(this, isPlaying() ? 500 : 1500);
+        }
+    };
     private int hlsAttempts = 0;
     private int warmCycles = 0;
     private int earlyEnds = 0;
@@ -157,6 +175,7 @@ public class PlayerService extends Service {
     public void onCreate() {
         super.onCreate();
         store = new Store(this);
+        main.postDelayed(lyricTick, 500);
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Pemutar Rido Music",
@@ -295,10 +314,10 @@ public class PlayerService extends Service {
 
     /** Satu baris diagnostik buat player, mis. v8 HLS 2/8 HTTP 422. */
     public String diagSummary() {
-        String mode = hlsMode ? "HLS" : "FILE";
+        String mode = localMode ? "LOKAL" : hlsMode ? "HLS" : "FILE";
         int att = hlsMode ? hlsAttempts + 1 : attempt + 1;
         int max = hlsMode ? MAX_HLS_ATTEMPTS : MAX_ATTEMPTS;
-        String s = "v12.0 " + mode + " percobaan " + att + "/" + max;
+        String s = "v13.0 " + mode + " percobaan " + att + "/" + max;
         if (!diagLastError.isEmpty()) s += " | " + diagLastError;
         return s;
     }
@@ -307,7 +326,7 @@ public class PlayerService extends Service {
     public String diagLogText() {
         Track t = current();
         StringBuilder sb = new StringBuilder();
-        sb.append("Rido Music v12.0 diagnostik\n");
+        sb.append("Rido Music v13.0 diagnostik\n");
         if (t != null) sb.append(t.title).append(" - ").append(t.artist)
                 .append(" (").append(t.id).append(")\n");
         for (String l : diagLines) sb.append(l).append("\n");
@@ -461,6 +480,23 @@ public class PlayerService extends Service {
             index = 0;
         }
         publish();
+    }
+
+    /**
+     * Geser lagu di antrean naik/turun satu posisi. Lagu yang sedang
+     * diputar tidak dipindah dan tidak digeser melewatinya.
+     */
+    public boolean moveInQueue(int idx, int dir) {
+        int target = idx + (dir < 0 ? -1 : 1);
+        if (idx < 0 || idx >= queue.size() || target < 0
+                || target >= queue.size() || idx == index || target == index) {
+            return false;
+        }
+        Track tmp = queue.get(idx);
+        queue.set(idx, queue.get(target));
+        queue.set(target, tmp);
+        publish();
+        return true;
     }
 
     /** ID sesi audio buat equalizer sistem. 0 kalau player belum ada. */
@@ -671,7 +707,9 @@ public class PlayerService extends Service {
         if (track == null) return;
         playToken++;
         attempt = 0;
-        hlsMode = true;
+        localMode = track.isLocal() && new File(track.localPath).isFile()
+                && new File(track.localPath).length() > 0;
+        hlsMode = !localMode;
         hlsAttempts = 0;
         warmCycles = 0;
         earlyEnds = 0;
@@ -687,8 +725,28 @@ public class PlayerService extends Service {
         loading = true;
         prepared = false;
         loadPercent = -1;
-        loadStatus = "Memuat lagu…";
+        loadStatus = localMode ? "Memutar dari unduhan…" : "Memuat lagu…";
         loadError = "";
+        lyricLines = new ArrayList<>();
+        lyricTrackId = track.id;
+        lyricLine = "";
+        Lyrics.fetch(getCacheDir(), track, false, new Lyrics.Callback() {
+            @Override
+            public void onResult(Lyrics.Result result) {
+                main.post(() -> {
+                    if (track.id.equals(lyricTrackId) && result != null) {
+                        lyricLines = result.lines == null
+                                ? new ArrayList<>() : result.lines;
+                        updateLyricLine();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                // Notifikasi tetap jalan tanpa lirik.
+            }
+        });
         store.pushHistory(track);
         store.recordPlay(track);
         loadCoverForNotification(track, playToken);
@@ -749,7 +807,7 @@ public class PlayerService extends Service {
             // Stream cuma hitungan detik dari lagu menit-an = cache
             // server belum utuh. Jangan diputar, jangan menyerah:
             // panaskan cache server lalu streaming lagi otomatis.
-            if (expectedMs > 60000 && dur > 0 && dur != C.TIME_UNSET
+            if (!localMode && expectedMs > 60000 && dur > 0 && dur != C.TIME_UNSET
                     && dur < expectedMs * 0.80) {
                 player.setPlayWhenReady(false);
                 prepared = false;
@@ -762,7 +820,7 @@ public class PlayerService extends Service {
             }
             prepared = true;
             loading = false;
-            logDiag("READY " + (hlsMode ? "HLS" : "FILE") + " dur=" + (dur / 1000) + "s");
+            logDiag("READY " + (localMode ? "LOKAL" : hlsMode ? "HLS" : "FILE") + " dur=" + (dur / 1000) + "s");
             loadPercent = -1;
             loadStatus = "";
             loadError = "";
@@ -776,7 +834,7 @@ public class PlayerService extends Service {
             // Selesai jauh sebelum durasi lagu = stream putus di
             // tengah. Sambung lagi dari posisi terakhir, bukan
             // loncat lagu berikutnya.
-            if (wantPlay && expectedMs > 60000 && pos > 0
+            if (!localMode && wantPlay && expectedMs > 60000 && pos > 0
                     && pos < expectedMs * 0.85 && earlyEnds < MAX_ATTEMPTS) {
                 earlyEnds++;
                 resumePosMs = pos;
@@ -788,7 +846,7 @@ public class PlayerService extends Service {
                 tryStream(playToken);
                 return;
             }
-            if (wantPlay && expectedMs > 60000 && pos > 0
+            if (!localMode && wantPlay && expectedMs > 60000 && pos > 0
                     && pos < expectedMs * 0.85) {
                 resumePosMs = pos;
                 if (hlsMode) {
@@ -818,6 +876,16 @@ public class PlayerService extends Service {
         }
         prepared = false;
         int token = playToken;
+        if (localMode) {
+            loading = false;
+            loadStatus = "";
+            loadError = "File unduhan lagu ini rusak atau tidak terbaca. "
+                    + "Hapus unduhannya di Pustaka, lalu unduh lagi.";
+            if (player != null) player.setPlayWhenReady(false);
+            publish();
+            if (listener != null) listener.onError(loadError);
+            return;
+        }
         if (hlsMode) {
             onHlsError(token, describeError(error));
             return;
@@ -900,7 +968,12 @@ public class PlayerService extends Service {
                     .setReadTimeoutMs(30000)
                     .setAllowCrossProtocolRedirects(true);
             MediaSource source;
-            if (hlsMode) {
+            if (localMode) {
+                source = new ProgressiveMediaSource.Factory(
+                        new DefaultDataSource.Factory(getApplicationContext()))
+                        .createMediaSource(MediaItem.fromUri(
+                                Uri.fromFile(new File(track.localPath))));
+            } else if (hlsMode) {
                 MediaItem item = new MediaItem.Builder()
                         .setUri(Uri.parse(Api.hlsUrlAttempt(track, hlsAttempts)))
                         .setMimeType(MimeTypes.APPLICATION_M3U8)
@@ -913,7 +986,7 @@ public class PlayerService extends Service {
                         .createMediaSource(MediaItem.fromUri(
                                 Uri.parse(Api.streamUrl(track, attempt))));
             }
-            logDiag("coba " + (hlsMode ? "HLS" : "FILE")
+            logDiag("coba " + (localMode ? "LOKAL" : hlsMode ? "HLS" : "FILE")
                     + " att=" + (hlsMode ? hlsAttempts + 1 : attempt + 1));
             p.setMediaSource(source);
             if (resumePosMs > 0) p.seekTo(resumePosMs);
@@ -923,13 +996,24 @@ public class PlayerService extends Service {
             main.postDelayed(() -> {
                 if (token == playToken && gen == streamGen && loading && !prepared
                         && !warming) {
-                    if (hlsMode) onHlsError(token, "server tidak menjawab");
+                    if (localMode) {
+                        loading = false;
+                        loadStatus = "";
+                        loadError = "File unduhan lagu ini tidak terbaca. "
+                                + "Hapus unduhannya di Pustaka, lalu unduh lagi.";
+                        publish();
+                    } else if (hlsMode) onHlsError(token, "server tidak menjawab");
                     else onStreamError(token, "server tidak menjawab");
                 }
             }, PREPARE_TIMEOUT_MS);
             publish();
         } catch (Exception e) {
-            if (hlsMode) onHlsError(token, "stream gagal dimuat");
+            if (localMode) {
+                loading = false;
+                loadStatus = "";
+                loadError = "File unduhan lagu ini tidak terbaca.";
+                publish();
+            } else if (hlsMode) onHlsError(token, "stream gagal dimuat");
             else onStreamError(token, "stream gagal dimuat");
         }
     }
@@ -1111,7 +1195,7 @@ public class PlayerService extends Service {
             if (repeat == REPEAT_OFF) return;
             nextIdx = 0;
         }
-        Api.warmNextQuietly(queue.get(nextIdx));
+        if (!queue.get(nextIdx).isLocal()) Api.warmNextQuietly(queue.get(nextIdx));
     }
 
     private void loadCoverForNotification(Track track, int token) {
@@ -1171,12 +1255,14 @@ public class PlayerService extends Service {
 
         String status = loading
                 ? (!loadStatus.isEmpty() ? loadStatus : "Memuat lagu…")
-                : !loadError.isEmpty() ? loadError : track.artist;
+                : !loadError.isEmpty() ? loadError
+                : !lyricLine.isEmpty() ? lyricLine : track.artist;
 
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(track.title)
                 .setContentText(status)
+                .setSubText(track.artist)
                 .setContentIntent(openPi)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true)
@@ -1196,7 +1282,47 @@ public class PlayerService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(NOTIF_ID, b.build());
         }
+        updateWidget(track, playing);
         notifyListener();
+    }
+
+    /** Perbarui baris lirik notifikasi hanya saat barisnya ganti. */
+    private void updateLyricLine() {
+        Track track = current();
+        if (track == null || lyricLines.isEmpty()
+                || !track.id.equals(lyricTrackId)) return;
+        int pos = positionMs();
+        String line = "";
+        for (Lyrics.Line l : lyricLines) {
+            if (l.timeMs <= pos) line = l.text;
+            else break;
+        }
+        if (line != null && !line.equals(lyricLine)) {
+            lyricLine = line;
+            publish();
+        }
+    }
+
+    /** Keadaan buat widget layar utama, hanya saat berubah. */
+    private void updateWidget(Track track, boolean playing) {
+        String key = (track == null ? "" : track.id + "|" + track.title)
+                + "|" + playing + "|" + loading;
+        if (key.equals(lastWidgetKey)) return;
+        lastWidgetKey = key;
+        try {
+            getSharedPreferences("rido_music", MODE_PRIVATE).edit()
+                    .putString("widget_title",
+                            track == null ? "Rido Music" : track.title)
+                    .putString("widget_artist",
+                            track == null ? "Ketuk buat buka" : track.artist)
+                    .putBoolean("widget_playing", playing)
+                    .apply();
+            Intent update = new Intent(this, RidoWidgetProvider.class);
+            update.setAction(android.appwidget.AppWidgetManager
+                    .ACTION_APPWIDGET_UPDATE);
+            sendBroadcast(update);
+        } catch (Exception ignored) {
+        }
     }
 
     private Notification.Action action(int icon, String label, String act, int req) {
@@ -1212,6 +1338,7 @@ public class PlayerService extends Service {
 
     @Override
     public void onDestroy() {
+        main.removeCallbacks(lyricTick);
         playToken++;
         streamGen++;
         releasePlayer();

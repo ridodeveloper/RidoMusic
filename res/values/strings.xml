@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Putar, jeda, dan lagu berikutnya Rido Music</string>
+    <string name="shortcut_cari">Cari</string>
+    <string name="shortcut_cari_panjang">Cari lagu, album, artis</string>
+    <string name="shortcut_trend">Lagi trend</string>
+    <string name="shortcut_trend_panjang">Buka Lagi trend</string>
+    <string name="shortcut_radio">Radio</string>
+    <string name="shortcut_radio_panjang">Mulai radio lagu trend</string>
+</resources>

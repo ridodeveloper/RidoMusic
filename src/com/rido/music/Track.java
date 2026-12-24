@@ -10,6 +10,8 @@ public class Track {
     public final String artist;
     public final String duration;
     public final String cover;
+    /** Path file unduhan lokal. Kosong = lagu streaming biasa. */
+    public String localPath = "";
 
     public Track(String id, String title, String artist, String duration, String cover) {
         this.id = id;
@@ -20,8 +22,21 @@ public class Track {
     }
 
     public static Track fromJson(JSONObject o) {
-        return new Track(o.optString("id"), o.optString("title"), o.optString("artist"),
+        Track t = new Track(o.optString("id"), o.optString("title"), o.optString("artist"),
                 o.optString("duration"), o.optString("cover"));
+        t.localPath = o.optString("localPath", "");
+        return t;
+    }
+
+    public boolean isLocal() {
+        return localPath != null && !localPath.isEmpty();
+    }
+
+    /** Salinan lagu yang sama dengan penanda file lokal eksplisit. */
+    public Track withLocal(String path) {
+        Track t = new Track(id, title, artist, duration, cover);
+        t.localPath = path == null ? "" : path;
+        return t;
     }
 
     public JSONObject toJson() {
@@ -32,6 +47,7 @@ public class Track {
             o.put("artist", artist);
             o.put("duration", duration);
             o.put("cover", cover);
+            if (isLocal()) o.put("localPath", localPath);
         } catch (JSONException ignored) {
         }
         return o;

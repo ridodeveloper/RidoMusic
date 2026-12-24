@@ -33,6 +33,9 @@ public class Store {
     private static final String KEY_COUNTS = "hitungan_putar_v12";
     private static final String KEY_AUTOPLAY = "pengaturan_autoplay_v12";
     private static final String KEY_PAUSE_HIST = "pengaturan_jeda_riwayat_v12";
+    private static final String KEY_DOWNLOADS = "unduhan_v13";
+    private static final String KEY_DATA_SAVER = "pengaturan_hemat_data_v13";
+    private static final String KEY_RELEASE_NOTIFY = "pengaturan_notif_rilisan_v13";
     private static final int MAX_HIST = 50;
 
     private final SharedPreferences sp;
@@ -224,6 +227,72 @@ public class Store {
 
     public void setPauseHistory(boolean on) {
         sp.edit().putBoolean(KEY_PAUSE_HIST, on).apply();
+    }
+
+    /** Hemat data: cover diminta ukuran kecil. Default mati. */
+    public boolean dataSaver() {
+        return sp.getBoolean(KEY_DATA_SAVER, false);
+    }
+
+    public void setDataSaver(boolean on) {
+        sp.edit().putBoolean(KEY_DATA_SAVER, on).apply();
+    }
+
+    /** Pemberitahuan rilisan artis diikuti di dalam aplikasi. Default nyala. */
+    public boolean releaseNotify() {
+        return sp.getBoolean(KEY_RELEASE_NOTIFY, true);
+    }
+
+    public void setReleaseNotify(boolean on) {
+        sp.edit().putBoolean(KEY_RELEASE_NOTIFY, on).apply();
+    }
+
+    // ================= unduhan offline v13 =================
+
+    /** Metadata lagu terunduh; file audionya di penyimpanan aplikasi. */
+    public List<Track> downloads() {
+        List<Track> out = new ArrayList<>();
+        for (Track t : read(KEY_DOWNLOADS)) {
+            if (t.isLocal()) out.add(t);
+        }
+        return out;
+    }
+
+    public boolean isDownloaded(Track t) {
+        if (t == null) return false;
+        for (Track d : downloads()) if (d.id.equals(t.id)) return true;
+        return false;
+    }
+
+    public Track downloadedTrack(Track t) {
+        if (t == null) return null;
+        for (Track d : downloads()) if (d.id.equals(t.id)) return d;
+        return null;
+    }
+
+    /** Catat unduhan selesai. File harus sudah tervalidasi pemanggil. */
+    public void addDownload(Track t) {
+        if (t == null || !t.isLocal()) return;
+        List<Track> list = downloads();
+        list.remove(t);
+        list.add(0, t);
+        write(KEY_DOWNLOADS, list);
+    }
+
+    /** Hapus metadata unduhan. @return lagu yang terhapus, atau null. */
+    public Track removeDownload(Track t) {
+        if (t == null) return null;
+        List<Track> list = downloads();
+        Track found = null;
+        for (Track d : list) if (d.id.equals(t.id)) found = d;
+        if (found == null) return null;
+        list.remove(found);
+        write(KEY_DOWNLOADS, list);
+        return found;
+    }
+
+    public void clearDownloads() {
+        write(KEY_DOWNLOADS, new ArrayList<>());
     }
 
     // ================= playlist buatan sendiri =================

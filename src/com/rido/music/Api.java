@@ -42,7 +42,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public class Api {
     public static final String BASE = "https://toolsrido.ridodomain.web.id";
     public static final String USER_AGENT =
-            "RidoMusic/12.0 (Android; https://toolsrido.ridodomain.web.id)";
+            "RidoMusic/13.0 (Android; https://toolsrido.ridodomain.web.id)";
 
     public static final ExecutorService IO = Executors.newFixedThreadPool(4);
 
