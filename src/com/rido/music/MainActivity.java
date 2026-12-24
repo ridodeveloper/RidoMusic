@@ -100,8 +100,8 @@ public class MainActivity extends Activity implements PlayerService.Listener {
              "lagu motivasi indonesia semangat", "lagu ceria indonesia upbeat",
              "lagu penyemangat kerja indonesia", "lagu semangat olahraga indonesia"},
             {"lagu galau indonesia", "lagu sedih indonesia patah hati",
-             "lagu galau akustik malam", "lagu mellow indonesia",
-             "lagu galau indonesia terbaru", "lagu patah hati indonesia sedih"},
+             "lagu galau akustik malam", "lagu mellow pop indonesia",
+             "lagu galau indonesia terbaru", "lagu sedih pop indonesia patah hati"},
             {"musik instrumental fokus belajar", "musik fokus kerja instrumental",
              "lofi instrumental fokus", "musik piano instrumental santai fokus",
              "deep work music instrumental", "musik instrumental belajar tenang"},
@@ -1182,14 +1182,14 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         LinearLayout searchHead = new LinearLayout(this);
         searchHead.setOrientation(LinearLayout.HORIZONTAL);
         searchHead.setGravity(Gravity.CENTER_VERTICAL);
-        searchHead.setPadding(dp(8), dp(12), dp(16), dp(4));
+        searchHead.setPadding(dp(8), dp(8), dp(16), dp(0));
         IconView back = new IconView(this, IconView.CHEVRON_LEFT);
         back.setColor(TEXT);
         back.setContentDescription("Kembali");
         back.setOnClickListener(v -> closeSearch());
         pressable(back);
         searchHead.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView searchTitle = text("Cari", 28, TEXT, true);
+        TextView searchTitle = text("Cari", 24, TEXT, true);
         searchTitle.setTypeface(Assets.extrabold(this));
         searchHead.addView(searchTitle, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(searchHead);
@@ -1198,7 +1198,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(roundedStroke(SURFACE, 16));
-        bar.setPadding(dp(16), dp(8), dp(8), dp(8));
+        bar.setPadding(dp(16), dp(2), dp(8), dp(2));
         IconView icon = new IconView(this, IconView.SEARCH);
         icon.setColor(MUTED);
         icon.setClickable(false);
@@ -1230,7 +1230,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         pressable(mic);
         bar.addView(mic, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, -2);
-        barLp.setMargins(dp(16), dp(16), dp(16), dp(8));
+        barLp.setMargins(dp(16), dp(8), dp(16), dp(4));
         col.addView(bar, barLp);
 
         // Filter hasil: Semua / Lagu / Artis / Album.
@@ -1263,7 +1263,13 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         paintSearchChips();
 
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+            boolean enterKey = event != null
+                    && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == android.view.KeyEvent.ACTION_DOWN;
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_DONE
+                    || actionId == EditorInfo.IME_ACTION_GO
+                    || enterKey) {
                 String q = searchInput.getText().toString().trim();
                 if (!q.isEmpty()) {
                     hideKeyboard(searchInput);
@@ -1297,9 +1303,19 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        // Gulir hasil = keyboard tutup, seperti YouTube Music.
+        scroll.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_MOVE
+                    && keyboardVisible && searchInput != null) {
+                hideKeyboard(searchInput);
+            }
+            return false;
+        });
         searchBody = new LinearLayout(this);
         searchBody.setOrientation(LinearLayout.VERTICAL);
-        searchBody.setPadding(0, dp(8), 0, dp(24));
+        // Padding bawah besar: lagu terakhir tetap bisa digulir naik
+        // ke atas keyboard/navigasi, tidak nyangkut di bawah.
+        searchBody.setPadding(0, dp(8), 0, dp(120));
         scroll.addView(searchBody);
         col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         renderPopular();
@@ -1638,6 +1654,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     }
 
     private void runSearch(String query) {
+        // Hasil pencarian tampil = keyboard wajib tertutup, biar lagu
+        // tidak ketutup keyboard seperti laporan user.
+        if (searchInput != null) hideKeyboard(searchInput);
         searchBaseQuery = query;
         lastSearchQuery = query;
         pushSearchHistory(query);
@@ -1706,16 +1725,16 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             artistCard.setOrientation(LinearLayout.HORIZONTAL);
             artistCard.setGravity(Gravity.CENTER_VERTICAL);
             artistCard.setBackground(roundedStroke(SURFACE, 16));
-            artistCard.setPadding(dp(16), dp(16), dp(16), dp(16));
-            ImageView artistCover = coverView(dp(64), 32);
+            artistCard.setPadding(dp(14), dp(10), dp(14), dp(10));
+            ImageView artistCover = coverView(dp(48), 24);
             artistCard.addView(artistCover,
-                    new LinearLayout.LayoutParams(dp(64), dp(64)));
+                    new LinearLayout.LayoutParams(dp(48), dp(48)));
             loadCoverInto(artistCover, first.coverSized(200));
             LinearLayout artistTexts = new LinearLayout(this);
             artistTexts.setOrientation(LinearLayout.VERTICAL);
             artistTexts.setPadding(dp(16), 0, dp(8), 0);
             artistTexts.addView(text("Artis", 12, MUTED, false));
-            TextView artistName = text(first.artist, 19, TEXT, true);
+            TextView artistName = text(first.artist, 17, TEXT, true);
             artistName.setTypeface(Assets.extrabold(this));
             artistName.setSingleLine(true);
             artistName.setEllipsize(TextUtils.TruncateAt.END);
@@ -2551,12 +2570,44 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         });
     }
 
+    /**
+     * Lagu dangdut/koplo: tempatnya playlist Dangdut sendiri.
+     * Di Galau dan suasana lain wajib tidak ada, perintah user.
+     */
+    private boolean isDangdutTrack(Track t) {
+        String hay = (t.title + " " + t.artist).toLowerCase(Locale.US);
+        String[] keywords = {"dangdut", "koplo", "jaipong", "campursari",
+                "tarling", "jaranan", "kendang", "pantura"};
+        for (String k : keywords) if (hay.contains(k)) return true;
+        String[] artists = {"evie tamala", "denny caknan", "happy asmara",
+                "nella kharisma", "via vallen", "gilga sahid", "ndarboy",
+                "farel prayoga", "difarina indra", "lala widy", "yeni inka",
+                "dike sabrina", "shinta arsinta", "jihan audy",
+                "tasya rosmala", "erie suzan", "mansyur s", "rhoma irama",
+                "elvy sukaesih", "rita sugiarto", "inul daratista",
+                "ayu ting ting", "zaskia gotik", "cita citata",
+                "siti badriah", "wika salim", "dewi perssik",
+                "uut permatasari", "ikke nurjanah", "camelia malik",
+                "meggy z", "hamdan att", "lesti kejora", "slemanreceh",
+                "arneta julia", "safira inema", "della monica"};
+        for (String a : artists) if (hay.contains(a)) return true;
+        return false;
+    }
+
     private List<Track> mergeMoodTracks(String moodQuery,
                                         List<Track> a, List<Track> b) {
+        // Dangdut hanya boleh di suasana Dangdut (indeks 5).
+        boolean allowDangdut = moodIndexForQuery(moodQuery) == 5;
         List<Track> merged = new ArrayList<>();
         Set<String> seen = new java.util.HashSet<>();
-        if (a != null) for (Track t : a) if (seen.add(t.id)) merged.add(t);
-        if (b != null) for (Track t : b) if (seen.add(t.id)) merged.add(t);
+        if (a != null) for (Track t : a) {
+            if (!allowDangdut && isDangdutTrack(t)) continue;
+            if (seen.add(t.id)) merged.add(t);
+        }
+        if (b != null) for (Track t : b) {
+            if (!allowDangdut && isDangdutTrack(t)) continue;
+            if (seen.add(t.id)) merged.add(t);
+        }
         java.util.Collections.shuffle(merged, moodRandom);
         // Lagu yang tampil di refresh sebelumnya didorong ke belakang,
         // jadi yang di depan benar-benar lagu lain.
@@ -7215,8 +7266,26 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     }
 
     private void hideKeyboard(View v) {
+        // Kuat: lepas fokus dulu, sembunyikan lewat token jendela
+        // aktivitas, dan lewat WindowInsetsController di Android 11+.
+        // Cara lama (token EditText saja) terbukti di HP user keyboard
+        // tetap terbuka sesudah hasil pencarian muncul, menutupi lagu.
+        if (v != null) v.clearFocus();
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+        android.os.IBinder token = null;
+        if (rootView != null) token = rootView.getWindowToken();
+        if (token == null && v != null) token = v.getWindowToken();
+        if (imm != null && token != null) {
+            imm.hideSoftInputFromWindow(token, 0);
+        }
+        if (Build.VERSION.SDK_INT >= 30 && rootView != null) {
+            android.view.WindowInsetsController controller =
+                    rootView.getWindowInsetsController();
+            if (controller != null) {
+                controller.hide(android.view.WindowInsets.Type.ime());
+            }
+        }
+        setKeyboardVisible(false);
     }
 
     private void showKeyboard(View v) {
