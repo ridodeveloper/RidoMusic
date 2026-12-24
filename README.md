@@ -21,6 +21,7 @@ Rido Music adalah aplikasi musik Android yang ditulis native dengan Java, tanpa 
 - **Playlist buatan sendiri** — buat, ganti nama, hapus, tambah dan hapus lagu, putar semua atau acak.
 - **Radio dan autoplay** — lagu mirip otomatis meneruskan antrean, bisa dimatikan di Pengaturan.
 - **Beranda personal** — 12 rak kategori plus Campuran buat lu, Sering diputar, dan Favorit terlupakan. Chip suasana benar-benar mengganti isi.
+- **Suasana keacak tiap refresh** — Galau, Semangat, Santai, dan suasana lain isinya ganti-ganti tiap di-refresh, tetap sesuai suasananya, ada tombol Acak ulang di halaman suasana.
 - **Statistik dan Pengaturan** — total putaran, perkiraan menit dengar, artis dan lagu teratas, equalizer sistem, jeda riwayat.
 - **Lirik sinkron** — baris aktif besar di tengah, auto-scroll mengikuti lagu, ketuk baris untuk lompat ke detik itu. Lirik dari LRCLib; lagu yang memang tidak punya lirik ditampilkan apa adanya.
 - **Player lengkap** — cover besar, geser cover untuk ganti lagu, antrean Berikutnya yang bisa ditambah, dihapus, dibersihkan, dan disimpan jadi playlist, acak, ulang semua/satu, seek dengan garis buffering, mini player yang bisa digeser.

@@ -78,6 +78,36 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             {"Pop Indonesia", "pop indonesia hits"},
             {"Rock", "rock terbaik indonesia"},
     };
+    // Varian query tiap suasana (urutan sama dengan MOODS). Tiap
+    // refresh dipilih acak dua varian, digabung, lalu diacak urutannya,
+    // jadi Galau tetap galau dan Semangat tetap semangat, tapi lagunya
+    // ganti-ganti dan tidak membosankan.
+    private static final String[][] MOOD_VARIANTS = {
+            {"lagu indonesia terpopuler", "lagu indonesia hits terbaru",
+             "top lagu indonesia", "lagu indonesia viral terbaru",
+             "playlist lagu indonesia populer", "lagu hits indonesia 2026"},
+            {"lagu santai indonesia akustik", "lagu akustik indonesia santai",
+             "lagu santai buat sore hari", "lagu chill indonesia akustik",
+             "lagu santai cafe indonesia", "lagu mellow santai indonesia"},
+            {"lagu semangat indonesia", "lagu semangat pagi indonesia",
+             "lagu motivasi indonesia semangat", "lagu ceria indonesia upbeat",
+             "lagu penyemangat kerja indonesia", "lagu semangat olahraga indonesia"},
+            {"lagu galau indonesia", "lagu sedih indonesia patah hati",
+             "lagu galau akustik malam", "lagu mellow indonesia",
+             "lagu galau indonesia terbaru", "lagu patah hati indonesia sedih"},
+            {"musik instrumental fokus belajar", "musik fokus kerja instrumental",
+             "lofi instrumental fokus", "musik piano instrumental santai fokus",
+             "deep work music instrumental", "musik instrumental belajar tenang"},
+            {"dangdut koplo terbaru", "dangdut koplo hits terbaru",
+             "lagu dangdut terbaru viral", "dangdut koplo santai terbaru",
+             "lagu dangdut indonesia populer", "koplo terbaru paling enak"},
+            {"pop indonesia hits", "lagu pop indonesia terbaru",
+             "pop indonesia terpopuler", "lagu pop hits indonesia viral",
+             "playlist pop indonesia", "lagu pop indonesia enak didengar"},
+            {"rock terbaik indonesia", "rock legendaris indonesia",
+             "lagu rock indonesia hits", "rock indonesia terpopuler",
+             "lagu rock barat legendaris", "playlist rock terbaik"},
+    };
     // Rak Beranda beragam, tiap rak query sendiri. Semua query ini
     // terverifikasi terisi 12 lagu di /api/music pada 2026-12-24.
     // Bukan cuma trending yang itu-itu saja.
@@ -126,6 +156,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     private final Set<String> shelfSeen = new java.util.HashSet<>();
     private final Map<String, TextView> rowTitles = new HashMap<>();
     private int searchToken = 0;
+    private int moodToken = 0;
+    private final java.util.Random moodRandom = new java.util.Random();
+    private final Map<String, Set<String>> lastMoodIds = new HashMap<>();
     private String lastSearchQuery = "";
 
     private FrameLayout rootView;
@@ -721,12 +754,13 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         renderHistoryShelf();
         renderPersonalShelves();
         shelvesBox.removeAllViews();
-        // Urutan rak berputar tiap hari, Beranda tidak monoton dan
-        // trending tidak selalu nangkring paling atas.
-        int offset = java.util.Calendar.getInstance()
-                .get(java.util.Calendar.DAY_OF_YEAR) % SHELVES.length;
+        // Urutan rak diacak tiap Beranda dimuat ulang, jadi refresh
+        // benar-benar terasa beda dan tidak membosankan.
+        List<Integer> shelfOrder = new ArrayList<>();
+        for (int i = 0; i < SHELVES.length; i++) shelfOrder.add(i);
+        java.util.Collections.shuffle(shelfOrder, moodRandom);
         for (int si = 0; si < SHELVES.length; si++) {
-            String[] shelf = SHELVES[(si + offset) % SHELVES.length];
+            String[] shelf = SHELVES[shelfOrder.get(si)];
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.addView(sectionTitle(shelf[0], ""));
@@ -743,27 +777,22 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         quickBox.removeAllViews();
         quickBox.addView(quickPlaceholder());
         final String query = activeMood;
-        List<Track> cached = shelfCache.get(query);
-        if (cached != null) {
-            renderQuickPicks(cached);
-            return;
-        }
-        Api.search(query, new Api.SearchCallback() {
+        final int token = ++moodToken;
+        // Suasana tidak pakai cache: tiap dipilih atau di-refresh,
+        // lagunya diacak ulang dari varian query suasana yang sama.
+        searchMoodFresh(query, new Api.SearchCallback() {
             @Override
             public void onResult(List<Track> items) {
-                runOnUiThread(() -> {
-                    shelfCache.put(query, items);
-                    if (query.equals(activeMood)) renderQuickPicks(items);
-                });
+                if (token == moodToken && query.equals(activeMood)) {
+                    renderQuickPicks(items);
+                }
             }
 
             @Override
             public void onError(String message) {
-                runOnUiThread(() -> {
-                    if (!query.equals(activeMood)) return;
-                    quickBox.removeAllViews();
-                    quickBox.addView(errorRow(message, v -> loadQuickPicks()));
-                });
+                if (token != moodToken || !query.equals(activeMood)) return;
+                quickBox.removeAllViews();
+                quickBox.addView(errorRow(message, v -> loadQuickPicks()));
             }
         });
     }
@@ -875,9 +904,33 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     }
 
     private void loadShelf(String query, LinearLayout box, LinearLayout body) {
+        String moodQuery = moodQueryForShelf(query);
+        if (moodQuery != null) {
+            // Rak suasana (Galau, Semangat, Dangdut, dan kawan-kawan):
+            // segar teracak tiap refresh, tetap sesuai suasananya.
+            searchMoodFresh(moodQuery, new Api.SearchCallback() {
+                @Override
+                public void onResult(List<Track> items) {
+                    renderShelf(box, body, items);
+                }
+
+                @Override
+                public void onError(String message) {
+                    body.removeAllViews();
+                    body.addView(errorRow(message, v -> {
+                        body.removeAllViews();
+                        body.addView(shelfPlaceholder());
+                        loadShelf(query, box, body);
+                    }));
+                }
+            });
+            return;
+        }
         List<Track> cached = shelfCache.get(query);
         if (cached != null) {
-            renderShelf(box, body, cached);
+            List<Track> shuffled = new ArrayList<>(cached);
+            java.util.Collections.shuffle(shuffled, moodRandom);
+            renderShelf(box, body, shuffled);
             return;
         }
         Api.search(query, new Api.SearchCallback() {
@@ -885,7 +938,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             public void onResult(List<Track> items) {
                 runOnUiThread(() -> {
                     shelfCache.put(query, items);
-                    renderShelf(box, body, items);
+                    List<Track> shuffled = new ArrayList<>(items);
+                    java.util.Collections.shuffle(shuffled, moodRandom);
+                    renderShelf(box, body, shuffled);
                 });
             }
 
@@ -2068,6 +2123,113 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     // ================= v12: bantu pencarian =================
 
+    /** Indeks suasana dari query dasarnya, -1 kalau bukan suasana. */
+    private int moodIndexForQuery(String query) {
+        if (query == null) return -1;
+        for (int i = 0; i < MOODS.length; i++) {
+            if (MOODS[i][1].equals(query)) return i;
+        }
+        return -1;
+    }
+
+    /** Query rak Beranda yang termasuk suasana dipetakan ke suasana dasar. */
+    private String moodQueryForShelf(String query) {
+        if (moodIndexForQuery(query) >= 0) return query;
+        if ("lagu galau indonesia terbaru".equals(query)) return MOODS[3][1];
+        if ("lagu akustik indonesia santai".equals(query)) return MOODS[1][1];
+        if ("rock legendaris indonesia".equals(query)) return MOODS[7][1];
+        return null;
+    }
+
+    /**
+     * Lagu suasana segar teracak: dua varian query suasana yang sama
+     * dipilih acak, hasilnya digabung, didedupe, diacak, dan lagu yang
+     * baru saja tampil didorong ke belakang. Galau tetap galau,
+     * Semangat tetap semangat, tapi isinya ganti tiap refresh.
+     * Callback selalu di UI thread.
+     */
+    private void searchMoodFresh(String moodQuery, Api.SearchCallback cb) {
+        int idx = moodIndexForQuery(moodQuery);
+        if (idx < 0) {
+            Api.search(moodQuery, new Api.SearchCallback() {
+                @Override
+                public void onResult(List<Track> items) {
+                    List<Track> shuffled = new ArrayList<>(items);
+                    java.util.Collections.shuffle(shuffled, moodRandom);
+                    runOnUiThread(() -> cb.onResult(shuffled));
+                }
+
+                @Override
+                public void onError(String message) {
+                    runOnUiThread(() -> cb.onError(message));
+                }
+            });
+            return;
+        }
+        String[] variants = MOOD_VARIANTS[idx];
+        int first = moodRandom.nextInt(variants.length);
+        int second = moodRandom.nextInt(variants.length - 1);
+        if (second >= first) second++;
+        final String q1 = variants[first];
+        final String q2 = variants[second];
+        Api.search(q1, new Api.SearchCallback() {
+            @Override
+            public void onResult(List<Track> items1) {
+                Api.search(q2, new Api.SearchCallback() {
+                    @Override
+                    public void onResult(List<Track> items2) {
+                        runOnUiThread(() -> cb.onResult(
+                                mergeMoodTracks(moodQuery, items1, items2)));
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Satu varian gagal, varian lain tetap dipakai.
+                        runOnUiThread(() -> cb.onResult(
+                                mergeMoodTracks(moodQuery, items1, null)));
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                Api.search(q2, new Api.SearchCallback() {
+                    @Override
+                    public void onResult(List<Track> items2) {
+                        runOnUiThread(() -> cb.onResult(
+                                mergeMoodTracks(moodQuery, items2, null)));
+                    }
+
+                    @Override
+                    public void onError(String message2) {
+                        runOnUiThread(() -> cb.onError(message2));
+                    }
+                });
+            }
+        });
+    }
+
+    private List<Track> mergeMoodTracks(String moodQuery,
+                                        List<Track> a, List<Track> b) {
+        List<Track> merged = new ArrayList<>();
+        Set<String> seen = new java.util.HashSet<>();
+        if (a != null) for (Track t : a) if (seen.add(t.id)) merged.add(t);
+        if (b != null) for (Track t : b) if (seen.add(t.id)) merged.add(t);
+        java.util.Collections.shuffle(merged, moodRandom);
+        // Lagu yang tampil di refresh sebelumnya didorong ke belakang,
+        // jadi yang di depan benar-benar lagu lain.
+        Set<String> last = lastMoodIds.get(moodQuery);
+        if (last != null && !last.isEmpty()) {
+            merged.sort((x, y) -> Boolean.compare(
+                    last.contains(x.id), last.contains(y.id)));
+        }
+        if (merged.size() > 20) merged = new ArrayList<>(merged.subList(0, 20));
+        Set<String> now = new java.util.HashSet<>();
+        for (Track t : merged) now.add(t.id);
+        lastMoodIds.put(moodQuery, now);
+        return merged;
+    }
+
     /** Pencarian dengan cache sesi, dipakai halaman detail/radio/rak. */
     private void cachedSearch(String query, Api.SearchCallback cb) {
         List<Track> cached = shelfCache.get(query);
@@ -2487,7 +2649,11 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         titleView.setGravity(Gravity.CENTER);
         titleView.setPadding(0, dp(16), 0, 0);
         head.addView(titleView);
-        TextView subView = text(subtitle, 13, MUTED, false);
+        boolean moodPage = playlistId == null && albumArtist == null
+                && moodIndexForQuery(query) >= 0;
+        TextView subView = text(moodPage
+                ? "Suasana " + title + " \u2022 ketuk Acak ulang buat lagu lain"
+                : subtitle, 13, MUTED, false);
         subView.setGravity(Gravity.CENTER);
         subView.setPadding(0, dp(4), 0, 0);
         head.addView(subView);
@@ -2536,6 +2702,15 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             actions.add(pillButton("Ke artis", false,
                     v -> openArtist(albumArtist, cover)));
         }
+        final boolean isMood = playlistId == null && albumArtist == null
+                && moodIndexForQuery(query) >= 0;
+        if (isMood) {
+            actions.add(pillButton("Acak ulang", false, v -> {
+                toast(title + " diacak ulang, lagunya ganti.");
+                renderCollection(title, subtitle, cover, artFile, null,
+                        query, albumArtist, playlistId);
+            }));
+        }
         if (playlistId != null) {
             actions.add(pillButton("Tambah lagu", false,
                     v -> showAddSongToPlaylist(playlistId)));
@@ -2566,7 +2741,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             renderList.run();
         } else {
             listBox.addView(quickPlaceholder());
-            cachedSearch(query, new Api.SearchCallback() {
+            Api.SearchCallback collectionCb = new Api.SearchCallback() {
                 @Override
                 public void onResult(List<Track> items) {
                     holder[0] = new ArrayList<>(items);
@@ -2580,7 +2755,10 @@ public class MainActivity extends Activity implements PlayerService.Listener {
                             title, subtitle, cover, artFile, null, query,
                             albumArtist, playlistId)));
                 }
-            });
+            };
+            // Halaman suasana selalu segar teracak, album pakai cache.
+            if (isMood) searchMoodFresh(query, collectionCb);
+            else cachedSearch(query, collectionCb);
         }
     }
 
