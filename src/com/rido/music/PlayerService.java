@@ -108,7 +108,11 @@ public class PlayerService extends Service {
     private List<Track> queue = new ArrayList<>();
     private int index = -1;
     private boolean shuffle = false;
-    private int repeat = REPEAT_ALL;
+    // v12: ulang default mati, autoplay lagu terkait yang meneruskan
+    // antrean habis (kayak YouTube Music). Ulang tetap bisa dinyalakan.
+    private int repeat = REPEAT_OFF;
+    private boolean autoplayFetching = false;
+    private int autoplayAdded = 0;
     private boolean loading = false;
     private boolean prepared = false;
     private int loadPercent = -1;
@@ -294,7 +298,7 @@ public class PlayerService extends Service {
         String mode = hlsMode ? "HLS" : "FILE";
         int att = hlsMode ? hlsAttempts + 1 : attempt + 1;
         int max = hlsMode ? MAX_HLS_ATTEMPTS : MAX_ATTEMPTS;
-        String s = "v11.0 " + mode + " percobaan " + att + "/" + max;
+        String s = "v12.0 " + mode + " percobaan " + att + "/" + max;
         if (!diagLastError.isEmpty()) s += " | " + diagLastError;
         return s;
     }
@@ -303,7 +307,7 @@ public class PlayerService extends Service {
     public String diagLogText() {
         Track t = current();
         StringBuilder sb = new StringBuilder();
-        sb.append("Rido Music v11.0 diagnostik\n");
+        sb.append("Rido Music v12.0 diagnostik\n");
         if (t != null) sb.append(t.title).append(" - ").append(t.artist)
                 .append(" (").append(t.id).append(")\n");
         for (String l : diagLines) sb.append(l).append("\n");
@@ -394,6 +398,7 @@ public class PlayerService extends Service {
     /** Putar daftar mulai dari posisi tertentu (antrean = daftar itu). */
     public void playQueue(List<Track> tracks, int startAt) {
         if (tracks == null || tracks.isEmpty()) return;
+        autoplayAdded = 0;
         queue = new ArrayList<>(tracks);
         index = Math.max(0, Math.min(startAt, queue.size() - 1));
         startCurrent();
@@ -408,6 +413,63 @@ public class PlayerService extends Service {
         }
         queue.add(Math.min(index + 1, queue.size()), t);
         publish();
+    }
+
+    /** Tambah lagu ke akhir antrean. Antrean kosong = langsung putar. */
+    public void enqueue(Track t) {
+        if (t == null) return;
+        if (queue.isEmpty() || current() == null) {
+            playQueue(java.util.Collections.singletonList(t), 0);
+            return;
+        }
+        queue.add(t);
+        publish();
+    }
+
+    /** Tambah banyak lagu ke akhir antrean. @return jumlah yang masuk. */
+    public int appendToQueue(List<Track> tracks) {
+        if (tracks == null || tracks.isEmpty()) return 0;
+        if (queue.isEmpty() || current() == null) {
+            playQueue(new ArrayList<>(tracks), 0);
+            return tracks.size();
+        }
+        queue.addAll(tracks);
+        publish();
+        return tracks.size();
+    }
+
+    /**
+     * Hapus lagu dari antrean. Lagu yang sedang diputar tidak bisa
+     * dihapus dari sini (lewati dulu), biar player tidak yatim.
+     */
+    public boolean removeFromQueue(int idx) {
+        if (idx < 0 || idx >= queue.size() || idx == index) return false;
+        queue.remove(idx);
+        if (idx < index) index--;
+        publish();
+        return true;
+    }
+
+    /** Bersihkan antrean, sisakan lagu yang sedang diputar. */
+    public void clearQueueKeepCurrent() {
+        Track cur = current();
+        if (cur == null) {
+            queue.clear();
+            index = -1;
+        } else {
+            queue = new ArrayList<>(java.util.Collections.singletonList(cur));
+            index = 0;
+        }
+        publish();
+    }
+
+    /** ID sesi audio buat equalizer sistem. 0 kalau player belum ada. */
+    public int audioSessionId() {
+        try {
+            return player == null ? 0 : player.getAudioSessionId();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     public void toggle() {
@@ -444,7 +506,7 @@ public class PlayerService extends Service {
     }
 
     public void next(boolean manual) {
-        if (queue.isEmpty()) return;
+        if (queue.isEmpty() || autoplayFetching) return;
         if (!manual && repeat == REPEAT_ONE) {
             startCurrent();
             return;
@@ -457,17 +519,103 @@ public class PlayerService extends Service {
         } else {
             nextIdx = index + 1;
             if (nextIdx >= queue.size()) {
-                if (!manual && repeat == REPEAT_OFF) {
+                if (repeat == REPEAT_ALL) {
+                    nextIdx = 0;
+                } else if (store != null && store.autoplay()
+                        && autoplayAdded < 20 && !autoplayFetching) {
+                    // Antrean habis: ambil lagu terkait lagu terakhir.
+                    // Gagal/kosong = berhenti jujur, tidak loop.
+                    fetchAutoplay(manual);
+                    return;
+                } else if (!manual) {
                     pause();
                     seekTo(0);
                     return;
+                } else {
+                    nextIdx = 0;
                 }
-                nextIdx = 0;
             }
         }
         index = nextIdx;
         wantPlay = true;
         startCurrent();
+    }
+
+    /**
+     * Autoplay v12: cari lagu terkait lagu terakhir (artis yang sama),
+     * buang yang sudah ada di antrean dan yang di-dislike, tempel ke
+     * antrean lalu putar. Satu kali coba per habis antrean; kalau
+     * search gagal atau hasilnya habis disaring, musik berhenti
+     * (manual next tetap membungkus ke awal). Maksimal 20 lagu
+     * autoplay per antrean buatan user, biar tidak jalan selamanya.
+     */
+    private void fetchAutoplay(final boolean manual) {
+        final Track last = current();
+        if (last == null) return;
+        autoplayFetching = true;
+        loading = true;
+        loadStatus = "Mencari lagu berikutnya buat lu…";
+        publish();
+        String query = last.artist == null || last.artist.isEmpty()
+                || last.artist.equals("Artis tidak diketahui")
+                ? last.title : last.artist;
+        Api.search(query, new Api.SearchCallback() {
+            @Override
+            public void onResult(List<Track> items) {
+                main.post(() -> {
+                    autoplayFetching = false;
+                    loading = false;
+                    java.util.Set<String> inQueue = new java.util.HashSet<>();
+                    for (Track t : queue) inQueue.add(t.id);
+                    java.util.Set<String> disliked = store.dislikedIds();
+                    List<Track> fresh = new ArrayList<>();
+                    for (Track t : items) {
+                        if (!inQueue.contains(t.id) && !disliked.contains(t.id)) {
+                            fresh.add(t);
+                            inQueue.add(t.id);
+                        }
+                        if (fresh.size() >= 10) break;
+                    }
+                    if (fresh.isEmpty()) {
+                        loadStatus = "";
+                        if (manual) {
+                            index = 0;
+                            wantPlay = true;
+                            startCurrent();
+                        } else {
+                            pause();
+                            seekTo(0);
+                            publish();
+                        }
+                        return;
+                    }
+                    int startAt = queue.size();
+                    queue.addAll(fresh);
+                    autoplayAdded += fresh.size();
+                    index = startAt;
+                    wantPlay = true;
+                    startCurrent();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                main.post(() -> {
+                    autoplayFetching = false;
+                    loading = false;
+                    loadStatus = "";
+                    if (manual) {
+                        index = 0;
+                        wantPlay = true;
+                        startCurrent();
+                    } else {
+                        pause();
+                        seekTo(0);
+                        publish();
+                    }
+                });
+            }
+        });
     }
 
     public void prev() {
@@ -542,6 +690,7 @@ public class PlayerService extends Service {
         loadStatus = "Memuat lagu…";
         loadError = "";
         store.pushHistory(track);
+        store.recordPlay(track);
         loadCoverForNotification(track, playToken);
         // Lirik langsung diambil sekarang, jangan nunggu tab Lirik dibuka.
         Lyrics.prefetch(getCacheDir(), track);

@@ -38,6 +38,19 @@ public class IconView extends View {
     public static final int MOON = 22;
     public static final int GAUGE = 23;
     public static final int LOGO = 24;
+    public static final int COMPASS = 25;
+    public static final int PLUS = 26;
+    public static final int RADIO = 27;
+    public static final int THUMB_DOWN = 28;
+    public static final int GEAR = 29;
+    public static final int PERSON = 30;
+    public static final int DISC = 31;
+    public static final int TRASH = 32;
+    public static final int PENCIL = 33;
+    public static final int CHART = 34;
+    public static final int CHEVRON_LEFT = 35;
+    public static final int BOOKMARK = 36;
+    public static final int SORT = 37;
 
     private static final float STROKE_DP = 1.9f;
 
@@ -369,6 +382,144 @@ public class IconView extends View {
                 play.lineTo(ox + 65f * lu, oy + 46.5f * lu);
                 play.close();
                 canvas.drawPath(play, paint);
+                break;
+            }
+
+            case COMPASS: {
+                canvas.drawCircle(cx, cy, 8.5f * u, paint);
+                Path needle = new Path();
+                needle.moveTo(X.apply(4.8f), Y.apply(-4.8f));
+                needle.lineTo(X.apply(1.4f), Y.apply(1.4f));
+                needle.lineTo(X.apply(-4.8f), Y.apply(4.8f));
+                needle.lineTo(X.apply(-1.4f), Y.apply(-1.4f));
+                needle.close();
+                canvas.drawPath(needle, paint);
+                break;
+            }
+            case PLUS: {
+                canvas.drawLine(cx, Y.apply(-7.5f), cx, Y.apply(7.5f), paint);
+                canvas.drawLine(X.apply(-7.5f), cy, X.apply(7.5f), cy, paint);
+                break;
+            }
+            case RADIO: {
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx, cy, 2.2f * u, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                canvas.drawArc(X.apply(-6f), Y.apply(-6f), X.apply(6f), Y.apply(6f),
+                        -50f, 100f, false, paint);
+                canvas.drawArc(X.apply(-6f), Y.apply(-6f), X.apply(6f), Y.apply(6f),
+                        130f, 100f, false, paint);
+                canvas.drawArc(X.apply(-9.5f), Y.apply(-9.5f), X.apply(9.5f), Y.apply(9.5f),
+                        -50f, 100f, false, paint);
+                canvas.drawArc(X.apply(-9.5f), Y.apply(-9.5f), X.apply(9.5f), Y.apply(9.5f),
+                        130f, 100f, false, paint);
+                break;
+            }
+            case THUMB_DOWN: {
+                Path p = new Path();
+                p.moveTo(X.apply(-2f), Y.apply(-8.5f));
+                p.lineTo(X.apply(-2f), Y.apply(-1f));
+                p.lineTo(X.apply(7.5f), Y.apply(-1f));
+                p.lineTo(X.apply(5.2f), Y.apply(6.5f));
+                p.quadTo(X.apply(5f), Y.apply(8.5f), X.apply(2.8f), Y.apply(8.5f));
+                p.lineTo(X.apply(-2f), Y.apply(8.5f));
+                canvas.drawPath(p, paint);
+                canvas.drawRoundRect(X.apply(-8.5f), Y.apply(-8.5f),
+                        X.apply(-4.5f), Y.apply(-1f), 1.4f * u, 1.4f * u, paint);
+                break;
+            }
+            case GEAR: {
+                canvas.drawCircle(cx, cy, 3.2f * u, paint);
+                for (int i = 0; i < 8; i++) {
+                    double a = Math.PI * i / 4.0;
+                    canvas.drawLine(cx + (float) Math.cos(a) * 5.6f * u,
+                            cy + (float) Math.sin(a) * 5.6f * u,
+                            cx + (float) Math.cos(a) * 8.6f * u,
+                            cy + (float) Math.sin(a) * 8.6f * u, paint);
+                }
+                break;
+            }
+            case PERSON: {
+                canvas.drawCircle(cx, Y.apply(-3.8f), 4.2f * u, paint);
+                Path p = new Path();
+                p.moveTo(X.apply(-7.5f), Y.apply(8.5f));
+                p.cubicTo(X.apply(-7.5f), Y.apply(3f), X.apply(-3.5f), Y.apply(1.2f),
+                        cx, Y.apply(1.2f));
+                p.cubicTo(X.apply(3.5f), Y.apply(1.2f), X.apply(7.5f), Y.apply(3f),
+                        X.apply(7.5f), Y.apply(8.5f));
+                canvas.drawPath(p, paint);
+                break;
+            }
+            case DISC: {
+                canvas.drawCircle(cx, cy, 8.5f * u, paint);
+                canvas.drawCircle(cx, cy, 2.6f * u, paint);
+                canvas.drawArc(X.apply(-5.8f), Y.apply(-5.8f), X.apply(5.8f), Y.apply(5.8f),
+                        -120f, 70f, false, paint);
+                break;
+            }
+            case TRASH: {
+                canvas.drawLine(X.apply(-8f), Y.apply(-6f), X.apply(8f), Y.apply(-6f), paint);
+                Path p = new Path();
+                p.moveTo(X.apply(-5.8f), Y.apply(-6f));
+                p.lineTo(X.apply(-4.6f), Y.apply(7f));
+                p.quadTo(X.apply(-4.4f), Y.apply(8.5f), X.apply(-2.8f), Y.apply(8.5f));
+                p.lineTo(X.apply(2.8f), Y.apply(8.5f));
+                p.quadTo(X.apply(4.4f), Y.apply(8.5f), X.apply(4.6f), Y.apply(7f));
+                p.lineTo(X.apply(5.8f), Y.apply(-6f));
+                canvas.drawPath(p, paint);
+                Path lid = new Path();
+                lid.moveTo(X.apply(-2.8f), Y.apply(-6f));
+                lid.lineTo(X.apply(-1.8f), Y.apply(-8.8f));
+                lid.lineTo(X.apply(1.8f), Y.apply(-8.8f));
+                lid.lineTo(X.apply(2.8f), Y.apply(-6f));
+                canvas.drawPath(lid, paint);
+                canvas.drawLine(X.apply(-1.8f), Y.apply(-2f), X.apply(-1.5f), Y.apply(5f), paint);
+                canvas.drawLine(X.apply(1.8f), Y.apply(-2f), X.apply(1.5f), Y.apply(5f), paint);
+                break;
+            }
+            case PENCIL: {
+                Path p = new Path();
+                p.moveTo(X.apply(-6.5f), Y.apply(6.5f));
+                p.lineTo(X.apply(-5.2f), Y.apply(1.8f));
+                p.lineTo(X.apply(4.2f), Y.apply(-7.6f));
+                p.lineTo(X.apply(7.6f), Y.apply(-4.2f));
+                p.lineTo(X.apply(-1.8f), Y.apply(5.2f));
+                p.close();
+                canvas.drawPath(p, paint);
+                canvas.drawLine(X.apply(2.2f), Y.apply(-5.6f),
+                        X.apply(5.6f), Y.apply(-2.2f), paint);
+                break;
+            }
+            case CHART: {
+                canvas.drawLine(X.apply(-8.5f), Y.apply(8.5f), X.apply(8.5f), Y.apply(8.5f), paint);
+                canvas.drawLine(X.apply(-5.5f), Y.apply(8.5f), X.apply(-5.5f), Y.apply(2f), paint);
+                canvas.drawLine(cx, Y.apply(8.5f), cx, Y.apply(-3.5f), paint);
+                canvas.drawLine(X.apply(5.5f), Y.apply(8.5f), X.apply(5.5f), Y.apply(-7.5f), paint);
+                break;
+            }
+            case CHEVRON_LEFT: {
+                Path p = new Path();
+                p.moveTo(X.apply(3f), Y.apply(-7f));
+                p.lineTo(X.apply(-4f), cy);
+                p.lineTo(X.apply(3f), Y.apply(7f));
+                canvas.drawPath(p, paint);
+                break;
+            }
+            case BOOKMARK: {
+                Path p = new Path();
+                p.moveTo(X.apply(-5.5f), Y.apply(-8.5f));
+                p.lineTo(X.apply(5.5f), Y.apply(-8.5f));
+                p.lineTo(X.apply(5.5f), Y.apply(8.5f));
+                p.lineTo(cx, Y.apply(4f));
+                p.lineTo(X.apply(-5.5f), Y.apply(8.5f));
+                p.close();
+                canvas.drawPath(p, paint);
+                break;
+            }
+            case SORT: {
+                canvas.drawLine(X.apply(-8f), Y.apply(-6f), X.apply(8f), Y.apply(-6f), paint);
+                canvas.drawLine(X.apply(-5.5f), cy, X.apply(5.5f), cy, paint);
+                canvas.drawLine(X.apply(-3f), Y.apply(6f), X.apply(3f), Y.apply(6f), paint);
                 break;
             }
             default:

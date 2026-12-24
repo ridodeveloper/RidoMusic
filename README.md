@@ -16,11 +16,16 @@ Rido Music adalah aplikasi musik Android yang ditulis native dengan Java, tanpa 
 ## Fitur
 
 - **Streaming HLS instan** — lagu segar bunyi dalam hitungan detik, tidak menunggu file utuh disusun di server. Mesin putar ExoPlayer (AndroidX Media3) dengan retry otomatis.
-- **Beranda 12 rak kategori** — Trending Indonesia, Rilis baru, Indonesia hits, Galau buat malam ini, Semangat pagi, Akustik santai, Dangdut koplo, Barat hits, K-Pop, Religi, Nostalgia 2000an, dan Rock legendaris. Chip suasana benar-benar mengganti isi.
+- **4 tab lengkap** — Beranda, Jelajahi, Cari, Pustaka. Jelajahi berisi Tangga lagu Indonesia, Rilis baru, Suasana & genre, Artis populer, dan Album populer.
+- **Halaman Artis dan Album** — ikuti artis, radio artis, lagu teratas, album artis, putar semua, acak, simpan album. Isi album berasal dari hasil pencarian API, bukan katalog resmi label.
+- **Playlist buatan sendiri** — buat, ganti nama, hapus, tambah dan hapus lagu, putar semua atau acak.
+- **Radio dan autoplay** — lagu mirip otomatis meneruskan antrean, bisa dimatikan di Pengaturan.
+- **Beranda personal** — 12 rak kategori plus Campuran buat lu, Sering diputar, dan Favorit terlupakan. Chip suasana benar-benar mengganti isi.
+- **Statistik dan Pengaturan** — total putaran, perkiraan menit dengar, artis dan lagu teratas, equalizer sistem, jeda riwayat.
 - **Lirik sinkron** — baris aktif besar di tengah, auto-scroll mengikuti lagu, ketuk baris untuk lompat ke detik itu. Lirik dari LRCLib; lagu yang memang tidak punya lirik ditampilkan apa adanya.
-- **Player lengkap** — cover besar, geser cover untuk ganti lagu, antrean Berikutnya, acak, ulang semua/satu, seek dengan garis buffering, mini player yang bisa digeser.
+- **Player lengkap** — cover besar, geser cover untuk ganti lagu, antrean Berikutnya yang bisa ditambah, dihapus, dibersihkan, dan disimpan jadi playlist, acak, ulang semua/satu, seek dengan garis buffering, mini player yang bisa digeser.
 - **Putar di latar** — notifikasi, kontrol lockscreen, dan MediaSession.
-- **Favorit dan riwayat** — tersimpan di perangkat dan tersinkron ke akun bila login.
+- **Pustaka lengkap** — Playlist, Artis diikuti, Album tersimpan, Favorit, Riwayat, urut Terbaru atau A-Z. Favorit dan riwayat tersinkron ke akun bila login.
 - **Login email** — daftar dan masuk dengan email, tamu tetap bisa mendengarkan tanpa login.
 - **Timer tidur dan kecepatan putar** — 5 sampai 60 menit, kecepatan 0,5x sampai 2x.
 - **UI hitam anti-slop** — satu ramp netral, satu aksen amber, ikon satu gaya, animasi halus yang bertujuan, tanpa background ramai.
