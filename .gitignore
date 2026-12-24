@@ -1,0 +1,19 @@
+# Kunci dan rahasia, jangan pernah masuk repo
+*.keystore
+*.jks
+*.pass
+keystore.pass
+.env
+.env.*
+
+# Hasil build dan library unduhan
+*.apk
+*.aab
+libs/
+build/
+out/
+
+# Sistem dan editor
+.DS_Store
+.idea/
+*.iml
